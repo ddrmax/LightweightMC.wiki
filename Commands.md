@@ -168,7 +168,7 @@ Source: `include/commands/WorldCommands.hpp`.
 | `weather` | — | `/weather <clear\|rain\|thunder> [duration]` | 2 | ack-only | Defined by the weather. | — |
 | `worldborder` | — | `/worldborder <center\|set\|add\|...> ...` | 2 | ack-only | Manages the edge of the world. | — |
 | `gotor` | /gowe, /gworld | `/gotor <worldName> OR /gotor <player> <worldName>` | 2 | wired | Switches a player to another registered dimension plane. | — |
-| `world` | — | `/world <list\|create <name> <style>\|info <name>>` | 3 | wired | Manages registered dimension planes (list \| create \| info). | — |
+| `world` | — | `/world <list\|create <name> <style> [--inventory ...] [--force-gamemode ...] [--seed ...]\|info <name>>` | 3 | wired | Manages registered dimension planes (list \| create \| info). 0.0.15 phase 4 grew /world create's --inventory / --force-gamemode / --seed flags and a `flat` style alias. | — |
 
 ---
 
@@ -1122,9 +1122,9 @@ Source: `include/commands/WorldCommands.hpp`.
   {
     "command": "world",
     "aliases": [],
-    "usage": "/world <list|create <name> <style>|info <name>>",
+    "usage": "/world <list|create <name> <style> [--inventory ...] [--force-gamemode ...] [--seed ...]|info <name>>",
     "op_level": 3,
-    "description": "Manages registered dimension planes (list | create | info).",
+    "description": "Manages registered dimension planes (list | create | info). 0.0.15 phase 4: /world create grew --inventory / --force-gamemode / --seed flags plus a flat->CREATIVE style alias.",
     "class": "WorldCommand",
     "source": "WorldCommands.hpp",
     "registered": true,

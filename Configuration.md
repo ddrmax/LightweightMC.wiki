@@ -37,7 +37,9 @@ overworld-active = true
 nether-active = true
 end-active = true
 aether-active = true
-aether-special-dimension = true
+aether-plane-id = 100
+aether-inventory-policy = standard
+aether-force-gamemode = none
 ```
 
 ## `server.properties` reference
@@ -59,7 +61,9 @@ source of truth for both fresh files and schema migration.
 | `nether-active` | `world` | bool | `true` | `true` / `false` | Gates allocation of the Nether plane (id `-1`) and its `world-nether.db`. |
 | `end-active` | `world` | bool | `true` | `true` / `false` | Gates the End plane (id `1`) — a hollow shell with no ore veins by design. |
 | `aether-active` | `world` | bool | `true` | `true` / `false` | Gates the Aether "sky world" (id `100`), a Legends-style **special dimension** sharing the `world_registry`. |
-| `aether-special-dimension` | `world` | bool | `true` | `true` / `false` | Marks Aether as a special dimension (ids ≥ 100) rather than a vanilla pre-1.12 plane (`0` / `-1` / `1`). |
+| `aether-plane-id` | `world` | int | `100` | Any signed 32-bit int outside `0` / `-1` / `1` (the vanilla pre-1.12 slots) — the server refuses to boot with a colliding value. | The plane id the Aether special dimension occupies. Read once by `NetworkManager::start()` and used for both the `world_registry` row (via `Database::setWorldById`) and the `m_worlds` map key. Setting a value ≥ 101 pushes `Database::registerWorld`'s `max(world_registry.id) + 1` allocator higher so `/world create` never collides. |
+| `aether-inventory-policy` | `world` | enum string | `standard` | `standard`, `separate`, `restricted` | **0.0.15.** Per-plane inventory policy for the Aether special dimension. `standard` keeps vanilla-Minecraft's cross-plane blob sharing (the flat `players.inventory_blob` column, `world_registry.inventory_policy=0 SYNC`); `separate` opens a per-plane blob keyed on `player_inventories(uuid, world_id)` (`inventory_policy=1`) so a creative sandbox's loot never leaks back to the mining chain (and vice-versa); `restricted` (`inventory_policy=2`) uses the same storage but treats it as one-way — arriving never inherits the source's inventory and leaving never carries items back (PVP / PVE training maps). Persisted to `world_registry` via `Database::setWorldInventoryPolicy` and mirrored onto `WorldManager::setInventoryPolicy` for the hot path. See [Multiworld & Dimensions](Multiworld-and-Dimensions) § "Plane inventory policy". |
+| `aether-force-gamemode` | `world` | enum string | `none` | `none`, `survival`, `creative`, `adventure`, `spectator` | **0.0.15.** Pins `session.gamemode` on entry to Aether (`world_registry.force_gamemode`, `-1 INHERIT` / `0 SURVIVAL` / `1 CREATIVE` / `2 ADVENTURE` / `3 SPECTATOR`). `none` keeps whatever mode the player carried in; the four concrete modes override `session.gamemode` on arrival so a creative sandbox stays creative even when the player was on survival elsewhere. Applied **before** the 0x07 Respawn packet in `NetworkManager::setPlayerWorldAt` so the wire byte and the session's next save mirror agree. |
 
 ### Machine-readable option array
 
@@ -77,7 +81,9 @@ source of truth for both fresh files and schema migration.
   {"option": "nether-active",            "section": "world",    "type": "bool",   "default": "true",   "possible": "true|false",                                   "notes": "plane id -1, file world-nether.db"},
   {"option": "end-active",               "section": "world",    "type": "bool",   "default": "true",   "possible": "true|false",                                   "notes": "plane id 1, no ore veins"},
   {"option": "aether-active",            "section": "world",    "type": "bool",   "default": "true",   "possible": "true|false",                                   "notes": "plane id 100, file world-aether.db"},
-  {"option": "aether-special-dimension", "section": "world",    "type": "bool",   "default": "true",   "possible": "true|false",                                   "notes": "ids >= 100 reserved for special dimensions"}
+    {"option": "aether-plane-id",            "section": "world",    "type": "int",    "default": "100",  "possible": "any signed int outside 0/-1/1",       "notes": "plane id for world-aether.db"},
+  {"option": "aether-inventory-policy",   "section": "world",    "type": "enum",   "default": "standard", "possible": "standard|separate|restricted",          "notes": "0.0.15: SYNC=flat players.inventory_blob / SEPARATE=player_inventories row / RESTRICTED=one-way"},
+  {"option": "aether-force-gamemode",     "section": "world",    "type": "enum",   "default": "none",     "possible": "none|survival|creative|adventure|spectator", "notes": "0.0.15: pins session.gamemode on plane entry (-1 INHERIT / 0..3)"}
 ]
 ```
 
